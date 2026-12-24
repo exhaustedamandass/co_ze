@@ -1,0 +1,26 @@
+[
+  {"id": "warmup", "level": 0, "turns": 1, "parts": ["Dobrý den, tohle je zkouška."]},
+
+  {"id": "l1_word", "level": 1, "turns": 1, "parts": ["Ano."]},
+  {"id": "l1_short", "level": 1, "turns": 1, "parts": ["Ne, děkuji."]},
+
+  {"id": "l2_simple", "level": 2, "turns": 1, "parts": ["Dobrý den, jak se máte?"]},
+  {"id": "l2_question", "level": 2, "turns": 1, "parts": ["Kolik stojí jedna kává s mlékem?"]},
+
+  {"id": "l3_medium", "level": 3, "turns": 1,
+   "parts": ["Chtěla bych si objednat termín na střižení vlasů na příští týden."]},
+
+  {"id": "l4_rare_words", "level": 4, "turns": 1,
+   "parts": ["Marta Nováková pracuje v Brně na Masarykově univerzitě jako vedoucí laboratoře."]},
+
+  {"id": "l5_long", "level": 5, "turns": 1,
+   "parts": ["Potřebuji přesunout pondělní schůzku, protože mi v té době začíná zkouškové období, a pokud možno bych chtěla přidat i svého kolegu a manažera."]},
+
+  {"id": "l6_short_pauses", "level": 6, "turns": 1,
+   "parts": ["Chtěla bych se zeptat,", 0.5, "jestli náhodou nemáte", 0.5, "volný termín ve čtvrtek ráno."]},
+  {"id": "l6_long_pauses", "level": 6, "turns": 1,
+   "parts": ["Potřebuji naplánovat schůzku,", 1.0, "která bude trvat asi hodinu,", 1.0, "a pozvat na ni celý tým."]},
+
+  {"id": "l7_two_turns", "level": 7, "turns": 2,
+   "parts": ["Dobrý den, mám dotaz.", 3.5, "Můžete mi prosím říct, kdy máte otevřeno?"]}
+]

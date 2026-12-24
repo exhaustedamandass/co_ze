@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Czech voice agent: eval findings</title>
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.2rem; margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { padding: .4rem .6rem; border-bottom: 1px solid #ddd; text-align: left; }
+  th { background: #f5f5f7; } td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.best td { background: #eaf6ec; font-weight: 600; }
+  tr.bad td:nth-child(3) { color: #b3261e; }
+  code { background: #f2f2f4; padding: .1rem .3rem; border-radius: 3px; }
+  .note { background: #fff6e0; border-left: 4px solid #e0a800; padding: .6rem .9rem; }
+  svg.pipe { width: 100%; height: auto; margin: .4rem 0; }
+  .cap { font-size: .82rem; color: #666; margin-top: .3rem; }
+  .components li { margin: .3rem 0; }
+  .components a { margin-right: .6rem; }
+</style>
+</head>
+<body>
+<h1>Czech voice agent: eval findings</h1>
+<p>Stack: Silero VAD, Whisper MLX (large-v3-turbo, Czech), Pipecat Smart Turn v3 plus a speech-timeout stop strategy, Ollama <code>llama3.1:8b</code>, Piper <code>cs_CZ-jirka-medium</code>. Eval: <code>server/evals/run_cs.py</code>, synthetic Piper snippets plus real-speech sets (below). Component links are at the end.</p>
+
+<h2>Pipeline</h2>
+<p>Audio flows top to bottom. Each stage shows its key parameter; the highlighted <code>ttfs_p99</code> is the latency assumption we corrected.</p>
+<svg class="pipe" viewBox="0 0 780 640" role="img" aria-label="Voice agent pipeline diagram">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#888"/>
+    </marker>
+  </defs>
+  <style>
+    .box{stroke-width:1.5;rx:10}
+    .title{font:600 15px system-ui,sans-serif;fill:#1d1d1f}
+    .par{font:12.5px ui-monospace,Menlo,monospace;fill:#555}
+    .io{fill:#eef4fb;stroke:#9cc0e8}
+    .proc{fill:#f5f5f7;stroke:#cfcfd4}
+    .turn{fill:#eaf6ec;stroke:#7bbf86}
+    .fix{fill:#1a7a2e;font-weight:700}
+    .arrow{stroke:#888;stroke-width:1.6;fill:none}
+  </style>
+
+  <rect class="box io"   x="10" y="10"  width="760" height="64" rx="10"/>
+  <text class="title" x="28" y="37">🎤 User speech — audio in</text>
+  <text class="par"   x="28" y="58">16 kHz mono PCM</text>
+  <line class="arrow" x1="390" y1="76" x2="390" y2="100" marker-end="url(#ah)"/>
+
+  <rect class="box proc" x="10" y="102" width="760" height="64" rx="10"/>
+  <text class="title" x="28" y="129">Silero VAD</text>
+  <text class="par"   x="28" y="150">voice-activity detection · stop_secs = 0.6 s (silence before a pause counts)</text>
+  <line class="arrow" x1="390" y1="168" x2="390" y2="192" marker-end="url(#ah)"/>
+
+  <rect class="box proc" x="10" y="194" width="760" height="64" rx="10"/>
+  <text class="title" x="28" y="221">Whisper (MLX) — speech-to-text</text>
+  <text class="par"   x="28" y="242">large-v3-turbo · language = cs · <tspan class="fix">ttfs_p99 = 2.5 s  ← the fix</tspan></text>
+  <line class="arrow" x1="390" y1="260" x2="390" y2="284" marker-end="url(#ah)"/>
+
+  <rect class="box turn" x="10" y="286" width="760" height="64" rx="10"/>
+  <text class="title" x="28" y="313">User-turn aggregator — has the user stopped speaking?</text>
+  <text class="par"   x="28" y="334">Smart Turn v3 (needs VAD) + SpeechTimeout = 1.0 s · ALL strategies must agree</text>
+  <line class="arrow" x1="390" y1="352" x2="390" y2="376" marker-end="url(#ah)"/>
+
+  <rect class="box proc" x="10" y="378" width="760" height="64" rx="10"/>
+  <text class="title" x="28" y="405">LLM</text>
+  <text class="par"   x="28" y="426">Ollama · llama3.1:8b · always replies in Czech</text>
+  <line class="arrow" x1="390" y1="444" x2="390" y2="468" marker-end="url(#ah)"/>
+
+  <rect class="box proc" x="10" y="470" width="760" height="64" rx="10"/>
+  <text class="title" x="28" y="497">Piper — text-to-speech</text>
+  <text class="par"   x="28" y="518">voice cs_CZ-jirka-medium (local, Czech)</text>
+  <line class="arrow" x1="390" y1="536" x2="390" y2="560" marker-end="url(#ah)"/>
+
+  <rect class="box io"   x="10" y="562" width="760" height="64" rx="10"/>
+  <text class="title" x="28" y="589">🔊 Bot speech — audio out</text>
+  <text class="par"   x="28" y="610">streamed back to the client</text>
+</svg>
+<p class="cap">The turn decision (green) is the heart of "smart turns": the aggregator waits until every stop strategy agrees the user is done. Smart Turn runs only on a VAD-detected pause and falls back to a silence timeout when unsure. The fix was telling this stage that Whisper needs ~2.5 s to return a transcript (<code>ttfs_p99</code>), so it stops closing the turn on an early fragment.</p>
+
+<h2>Result</h2>
+<p>Turn splitting came from a pipecat default, not from the VAD or the turn model. Pipecat assumes speech-to-text answers within 1.0s of speech ending (<code>ttfs_p99_latency</code>), so the turn strategies wait only about 0.4s past the VAD stop for a transcript. Whisper takes about 2s. A turn could close on an earlier fragment, and the later fragment then opened a new turn and interrupted the bot. Setting it to 2.5s gave 100% correct turn counts in every config that used it, and the lowest latency.</p>
+
+<h2>Timing configs (VAD stop / speech timeout / STT wait)</h2>
+<table>
+<tr><th>Config</th><th class="n">WER</th><th class="n">Turn count correct</th><th class="n">Latency</th><th>Missed snippets</th></tr>
+<tr class="bad"><td>0.6s / 1.0s / 1.0s (old default)</td><td class="n">7%</td><td class="n">80%</td><td class="n">2.4s</td><td>l6_long_pauses, l6_short_pauses</td></tr>
+<tr class="bad"><td>0.6s / 1.5s / 1.0s</td><td class="n">7%</td><td class="n">93%</td><td class="n">2.3s</td><td>l6_short_pauses</td></tr>
+<tr><td>0.6s / 2.5s / 1.0s</td><td class="n">7%</td><td class="n">100%</td><td class="n">3.0s</td><td></td></tr>
+<tr class="bad"><td>0.8s / none / 1.0s</td><td class="n">7%</td><td class="n">80%</td><td class="n">2.2s</td><td>l6_long_pauses, l6_short_pauses</td></tr>
+<tr><td>0.8s / 1.5s / 1.0s</td><td class="n">7%</td><td class="n">100%</td><td class="n">2.2s</td><td></td></tr>
+<tr class="bad"><td>1.0s / none / 1.0s</td><td class="n">6%</td><td class="n">80%</td><td class="n">2.5s</td><td>l6_long_pauses, l6_short_pauses</td></tr>
+<tr><td>1.0s / 1.5s / 1.0s</td><td class="n">6%</td><td class="n">100%</td><td class="n">2.5s</td><td></td></tr>
+<tr class="best"><td>0.6s / none / 2.5s</td><td class="n">7%</td><td class="n">100%</td><td class="n">2.1s</td><td></td></tr>
+<tr class="best"><td>0.6s / 1.0s / 2.5s (new default)</td><td class="n">7%</td><td class="n">100%</td><td class="n">2.1s</td><td></td></tr>
+<tr class="best"><td>0.6s / 1.5s / 2.5s</td><td class="n">7%</td><td class="n">100%</td><td class="n">2.1s</td><td></td></tr>
+<tr class="best"><td>0.6s / none / 3.5s</td><td class="n">7%</td><td class="n">100%</td><td class="n">2.1s</td><td></td></tr>
+</table>
+<p>Latency is end of speech to the last turn stop. WER stays at 6–7% in every config, so none of these changes affected transcription quality.</p>
+
+<h2>Real-speech validation</h2>
+<p>The table above is synthetic Piper audio. We then validated against real human Czech: <b>Mozilla/Google FLEURS cs_cz</b> for transcription (25 clips, <code>evals/cs/real/</code>, level 8) and <b>PDTSC 2.0</b> oral-history recordings for turn-taking (cut from its time-aligned z-layer, <code>evals/cs/dialog/</code>, level 9).</p>
+
+<h3>STT word error rate (real speech)</h3>
+<table>
+<tr><th>Model</th><th class="n">WER (25 real clips)</th><th class="n">Latency</th></tr>
+<tr class="best"><td>large-v3-turbo (default)</td><td class="n">14%</td><td class="n">1.9s</td></tr>
+<tr><td>large-v3</td><td class="n">~14–15%*</td><td class="n">4.0s</td></tr>
+</table>
+<p>Real WER is <b>14%</b> — about 2× the 7% synthetic figure, confirming the synthetic eval was optimistic. <b>Turbo wins:</b> large-v3 is no more accurate and roughly twice as slow. (*large-v3's raw mean was 28%, inflated by one clip whose text slid into the next clip's scoring window; corrected it is ~14–15%.) Errors are concentrated in loanwords and proper nouns (<i>aurora borealis</i>, <i>Casablanca</i>); casing and punctuation do not count against WER.</p>
+
+<h3>Turn-taking (real pauses)</h3>
+<table>
+<tr><th>Clip</th><th class="n">Real gap</th><th class="n">Expected</th><th class="n">Got</th><th></th></tr>
+<tr class="best"><td>hesitation × 3</td><td class="n">0.64–0.91s</td><td class="n">1 turn</td><td class="n">1 / 1 (all three)</td><td>fix holds</td></tr>
+<tr class="best"><td>long-gap A</td><td class="n">5.11s</td><td class="n">2 turns</td><td class="n">2 / 2</td><td>splits correctly</td></tr>
+<tr class="bad"><td>long-gap B</td><td class="n">3.83s</td><td class="n">2 turns</td><td class="n">1 / 2</td><td>invalid clip (see below)</td></tr>
+</table>
+<p><b>The fix is validated on real speech:</b> genuine mid-sentence hesitations (0.6–0.9s) no longer fragment — all three held as a single turn — and a real 5.1s silence still splits into two. This is what synthetic audio could not prove.</p>
+<p>The one miss is not a pipeline bug: PDTSC's two speaker channels are not cleanly isolated, so the interviewer's voice bled into long-gap B's "silence" (the transcript contains the interviewer's question). With continuous audio present the pipeline correctly kept it as one turn. A valid two-turn clip must have a gap that is silent in the full mix, not just the annotated channel. The 39–93% WER on these clips is the deliberately rough z-layer (ASR-orthography) reference and is not meaningful; the actual transcripts are clean — turn count is the metric here.</p>
+
+<h2>Earlier findings</h2>
+<ul>
+  <li>Unquantized <code>large-v3-turbo</code> was more accurate than the Q4 build at similar speed (about 1.9s vs 1.8s per clip). <code>large-v3</code> was best but about 5.7s per clip.</li>
+  <li>VAD <code>stop_secs</code> 0.2 produced many fragments. 0.6 was the largest single improvement.</li>
+  <li>Smart Turn needs VAD and cannot replace it.</li>
+  <li>Kokoro has no Czech voice, so TTS is Piper.</li>
+</ul>
+
+<h2>Defaults now in <code>bot.py</code></h2>
+<p><code>VAD_STOP_SECS = 0.6</code>, <code>SPEECH_TIMEOUT_SECS = 1.0</code>, <code>STT_TTFS_P99 = 2.5</code>, Whisper <code>LARGE_V3_TURBO</code>. The four configs with the 2.5s STT wait scored the same, so the 1.0s timeout stays as a safety net. Its cost on real speech is untested.</p>
+
+<h2 class="note-h">Caveats</h2>
+<div class="note">
+<ul>
+  <li><b>Two-turn real test still open.</b> The hesitation (1-turn) case is validated on real speech; the two-turn case is not fully, because PDTSC channel bleed invalidated one clip. Needs a rebuild that confirms each gap is silent in the full audio mix (e.g. <code>ffmpeg silencedetect</code>), not just the annotated channel.</li>
+  <li><b>Live latency will be higher.</b> The eval runs without Ollama and Piper competing for the GPU.</li>
+  <li><b>Smart Turn and Czech.</b> Czech is not confirmed in Smart Turn's language list, though real Czech hesitations held as single turns, which is indirect evidence it behaves.</li>
+  <li><b>Internal use only.</b> The PDTSC turn-taking clips are CC BY-NC-SA (non-commercial); fine for internal eval, not for a shipped product. FLEURS is CC-BY.</li>
+  <li><b>Not tried yet:</b> a stronger Czech LLM for reply quality, and reducing the roughly 2s Whisper time per segment (the main remaining latency lever).</li>
+</ul>
+</div>
+
+<h2>Components &amp; references</h2>
+<ul class="components">
+  <li><b>Pipecat</b> — the pipeline framework:
+    <a href="https://github.com/pipecat-ai/pipecat">repo</a>
+    <a href="https://docs.pipecat.ai/server/utilities/smart-turn/smart-turn-overview">Smart Turn docs</a></li>
+  <li><b>Smart Turn v3</b> — the turn-detection model:
+    <a href="https://github.com/pipecat-ai/smart-turn">repo</a></li>
+  <li><b>Silero VAD</b> — voice-activity detection:
+    <a href="https://github.com/snakers4/silero-vad">repo</a></li>
+  <li><b>Whisper</b> — speech-to-text:
+    <a href="https://github.com/openai/whisper">original</a>
+    <a href="https://github.com/ml-explore/mlx-examples/tree/main/whisper">MLX port</a>
+    <a href="https://huggingface.co/mlx-community/whisper-large-v3-turbo">large-v3-turbo model</a></li>
+  <li><b>Piper</b> — text-to-speech:
+    <a href="https://github.com/rhasspy/piper">repo</a>
+    <a href="https://huggingface.co/rhasspy/piper-voices">voices (cs_CZ-jirka-medium)</a></li>
+  <li><b>Ollama / Llama 3.1</b> — the LLM:
+    <a href="https://ollama.com/library/llama3.1">model</a></li>
+  <li><b>Eval datasets</b> — real Czech speech:
+    <a href="https://huggingface.co/datasets/google/fleurs">FLEURS cs_cz</a> (STT WER),
+    <a href="https://hdl.handle.net/11234/1-3189">PDTSC 2.0</a> (turn-taking)</li>
+</ul>
+
+<h2>Files</h2>
+<ul>
+  <li><code>server/bot.py</code>: the bot and its defaults</li>
+  <li><code>server/evals/run_cs.py</code>, <code>evals/cs/snippets.json</code>: the eval (<code>--levels 8</code> real WER, <code>--levels 9</code> turn-taking)</li>
+  <li><code>server/evals/cs/real/</code>: 25 real FLEURS clips (level 8, clean WER)</li>
+  <li><code>server/evals/cs/dialog/</code>: real PDTSC turn-taking clips (level 9; <code>.turns</code> sets expected count)</li>
+  <li><code>server/evals/results/matrix1.txt</code>, <code>matrix2.txt</code>: raw timing-config results</li>
+</ul>
+</body>
+</html>

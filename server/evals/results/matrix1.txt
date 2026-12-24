@@ -1,0 +1,305 @@
+Fetching 4 files:   0%|          | 0/4 [00:00<?, ?it/s]Fetching 4 files: 100%|██████████| 4/4 [00:00<00:00, 3346.74it/s]
+
+=== current: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.6, 'speech_timeout': 1.0}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.3s
+l1_short             1     0%   1/1       1.8s
+l2_simple            2     0%   1/1       1.9s
+l2_question          2    33%   1/1       1.9s
+l3_medium            3    18%   1/1       2.1s
+l4_rare_words        4     0%   1/1       2.1s
+l5_long              5     4%   1/1       2.3s
+l6_short_pauses      6     0%   2/1       2.9s  <-- turns
+l6_long_pauses       6    14%   2/1       2.9s  <-- turns
+l7_two_turns         7     0%   2/2       1.9s
+MEAN WER 7% | turn-count correct 80% | mean latency 2.3s
+
+=== current: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.6, 'speech_timeout': 1.0}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.3s
+l1_short             1     0%   1/1       1.9s
+l2_simple            2     0%   1/1       1.9s
+l2_question          2    33%   1/1       1.9s
+l3_medium            3    18%   1/1       2.1s
+l4_rare_words        4     0%   1/1       2.4s
+l5_long              5     4%   1/1       2.6s
+l6_short_pauses      6     0%   2/1       2.9s  <-- turns
+l6_long_pauses       6    14%   2/1       3.0s  <-- turns
+l7_two_turns         7     0%   2/2       2.1s
+MEAN WER 7% | turn-count correct 80% | mean latency 2.4s
+
+=== current: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.6, 'speech_timeout': 1.0}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.3s
+l1_short             1     0%   1/1       1.9s
+l2_simple            2     0%   1/1       1.9s
+l2_question          2    33%   1/1       1.9s
+l3_medium            3    18%   1/1       2.1s
+l4_rare_words        4     0%   1/1       2.1s
+l5_long              5     4%   1/1       2.3s
+l6_short_pauses      6     0%   2/1       3.0s  <-- turns
+l6_long_pauses       6    14%   2/1       3.0s  <-- turns
+l7_two_turns         7     0%   2/2       2.0s
+MEAN WER 7% | turn-count correct 80% | mean latency 2.3s
+
+=== vad06_to15: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.6, 'speech_timeout': 1.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.3s
+l1_short             1     0%   1/1       1.9s
+l2_simple            2     0%   1/1       2.0s
+l2_question          2    33%   1/1       1.9s
+l3_medium            3    18%   1/1       2.1s
+l4_rare_words        4     0%   1/1       2.1s
+l5_long              5     4%   1/1       2.3s
+l6_short_pauses      6     0%   1/1       2.0s
+l6_long_pauses       6    14%   1/1       2.0s
+l7_two_turns         7     0%   2/2       2.1s
+MEAN WER 7% | turn-count correct 100% | mean latency 2.2s
+
+=== vad06_to15: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.6, 'speech_timeout': 1.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.3s
+l1_short             1     0%   1/1       1.9s
+l2_simple            2     0%   1/1       2.1s
+l2_question          2    33%   1/1       1.9s
+l3_medium            3    18%   1/1       2.1s
+l4_rare_words        4     0%   1/1       2.2s
+l5_long              5     4%   1/1       2.3s
+l6_short_pauses      6     0%   2/1       3.5s  <-- turns
+l6_long_pauses       6    14%   1/1       2.0s
+l7_two_turns         7     0%   2/2       2.1s
+MEAN WER 7% | turn-count correct 90% | mean latency 2.3s
+
+=== vad06_to15: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.6, 'speech_timeout': 1.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.3s
+l1_short             1     0%   1/1       2.0s
+l2_simple            2     0%   1/1       2.0s
+l2_question          2    33%   1/1       2.0s
+l3_medium            3    18%   1/1       2.1s
+l4_rare_words        4     0%   1/1       2.2s
+l5_long              5     4%   1/1       2.6s
+l6_short_pauses      6     0%   2/1       3.5s  <-- turns
+l6_long_pauses       6    14%   1/1       2.0s
+l7_two_turns         7     0%   2/2       2.0s
+MEAN WER 7% | turn-count correct 90% | mean latency 2.4s
+
+=== vad06_to25: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.6, 'speech_timeout': 2.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.3s
+l1_short             1     0%   1/1       2.9s
+l2_simple            2     0%   1/1       3.0s
+l2_question          2    33%   1/1       2.9s
+l3_medium            3    18%   1/1       3.0s
+l4_rare_words        4     0%   1/1       3.2s
+l5_long              5     4%   1/1       2.9s
+l6_short_pauses      6     0%   1/1       3.0s
+l6_long_pauses       6    14%   1/1       3.0s
+l7_two_turns         7     0%   2/2       3.0s
+MEAN WER 7% | turn-count correct 100% | mean latency 3.0s
+
+=== vad06_to25: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.6, 'speech_timeout': 2.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.3s
+l1_short             1     0%   1/1       2.9s
+l2_simple            2     0%   1/1       2.9s
+l2_question          2    33%   1/1       2.9s
+l3_medium            3    18%   1/1       3.0s
+l4_rare_words        4     0%   1/1       3.0s
+l5_long              5     4%   1/1       2.9s
+l6_short_pauses      6     0%   1/1       2.9s
+l6_long_pauses       6    14%   1/1       3.0s
+l7_two_turns         7     0%   2/2       2.9s
+MEAN WER 7% | turn-count correct 100% | mean latency 3.0s
+
+=== vad06_to25: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.6, 'speech_timeout': 2.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.3s
+l1_short             1     0%   1/1       2.9s
+l2_simple            2     0%   1/1       3.0s
+l2_question          2    33%   1/1       2.9s
+l3_medium            3    18%   1/1       2.9s
+l4_rare_words        4     0%   1/1       2.9s
+l5_long              5     4%   1/1       3.0s
+l6_short_pauses      6     0%   1/1       2.9s
+l6_long_pauses       6    14%   1/1       3.0s
+l7_two_turns         7     0%   2/2       3.0s
+MEAN WER 7% | turn-count correct 100% | mean latency 3.0s
+
+=== vad08_to15: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.8, 'speech_timeout': 1.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       2.1s
+l1_short             1     0%   1/1       2.1s
+l2_simple            2     0%   1/1       2.1s
+l2_question          2    33%   1/1       2.1s
+l3_medium            3    18%   1/1       2.2s
+l4_rare_words        4     0%   1/1       2.2s
+l5_long              5     4%   1/1       2.4s
+l6_short_pauses      6     0%   1/1       2.1s
+l6_long_pauses       6    14%   1/1       2.2s
+l7_two_turns         7     0%   2/2       2.2s
+MEAN WER 7% | turn-count correct 100% | mean latency 2.2s
+
+=== vad08_to15: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.8, 'speech_timeout': 1.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       2.1s
+l1_short             1     0%   1/1       2.1s
+l2_simple            2     0%   1/1       2.1s
+l2_question          2    33%   1/1       2.1s
+l3_medium            3    18%   1/1       2.3s
+l4_rare_words        4     0%   1/1       2.2s
+l5_long              5     4%   1/1       2.5s
+l6_short_pauses      6     0%   1/1       2.2s
+l6_long_pauses       6    14%   1/1       2.2s
+l7_two_turns         7     0%   2/2       2.2s
+MEAN WER 7% | turn-count correct 100% | mean latency 2.2s
+
+=== vad08_to15: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.8, 'speech_timeout': 1.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       2.1s
+l1_short             1     0%   1/1       2.1s
+l2_simple            2     0%   1/1       2.1s
+l2_question          2    33%   1/1       2.1s
+l3_medium            3    18%   1/1       2.2s
+l4_rare_words        4     0%   1/1       2.2s
+l5_long              5     4%   1/1       2.4s
+l6_short_pauses      6     0%   1/1       2.1s
+l6_long_pauses       6    14%   1/1       2.2s
+l7_two_turns         7     0%   2/2       2.2s
+MEAN WER 7% | turn-count correct 100% | mean latency 2.2s
+
+=== vad08_none: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.8, 'speech_timeout': None}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       2.0s
+l1_short             1     0%   1/1       2.0s
+l2_simple            2     0%   1/1       2.0s
+l2_question          2    33%   1/1       2.1s
+l3_medium            3    18%   1/1       2.3s
+l4_rare_words        4     0%   1/1       2.3s
+l5_long              5     4%   1/1       2.5s
+l6_short_pauses      6     0%   3/1       2.3s  <-- turns
+l6_long_pauses       6    14%   3/1       2.4s  <-- turns
+l7_two_turns         7     0%   2/2       2.2s
+MEAN WER 7% | turn-count correct 80% | mean latency 2.2s
+
+=== vad08_none: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.8, 'speech_timeout': None}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       2.0s
+l1_short             1     0%   1/1       2.0s
+l2_simple            2     0%   1/1       2.1s
+l2_question          2    33%   1/1       2.1s
+l3_medium            3    18%   1/1       2.3s
+l4_rare_words        4     0%   1/1       2.3s
+l5_long              5     4%   1/1       2.5s
+l6_short_pauses      6     0%   3/1       2.3s  <-- turns
+l6_long_pauses       6    14%   3/1       2.3s  <-- turns
+l7_two_turns         7     0%   2/2       2.3s
+MEAN WER 7% | turn-count correct 80% | mean latency 2.2s
+
+=== vad08_none: {'model': 'LARGE_V3_TURBO', 'vad_stop': 0.8, 'speech_timeout': None}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       2.0s
+l1_short             1     0%   1/1       2.0s
+l2_simple            2     0%   1/1       2.1s
+l2_question          2    33%   1/1       2.1s
+l3_medium            3    18%   1/1       2.2s
+l4_rare_words        4     0%   1/1       2.3s
+l5_long              5     4%   1/1       2.5s
+l6_short_pauses      6     0%   3/1       2.3s  <-- turns
+l6_long_pauses       6    14%   3/1       2.3s  <-- turns
+l7_two_turns         7     0%   2/2       2.2s
+MEAN WER 7% | turn-count correct 80% | mean latency 2.2s
+
+=== vad10_to15: {'model': 'LARGE_V3_TURBO', 'vad_stop': 1.0, 'speech_timeout': 1.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.7s
+l1_short             1     0%   1/1       2.3s
+l2_simple            2     0%   1/1       2.3s
+l2_question          2    33%   1/1       2.3s
+l3_medium            3    18%   1/1       2.4s
+l4_rare_words        4     0%   1/1       2.5s
+l5_long              5     4%   1/1       2.7s
+l6_short_pauses      6     0%   1/1       2.4s
+l6_long_pauses       6     7%   1/1       2.4s
+l7_two_turns         7     0%   2/2       2.4s
+MEAN WER 6% | turn-count correct 100% | mean latency 2.5s
+
+=== vad10_to15: {'model': 'LARGE_V3_TURBO', 'vad_stop': 1.0, 'speech_timeout': 1.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.7s
+l1_short             1     0%   1/1       2.3s
+l2_simple            2     0%   1/1       2.3s
+l2_question          2    33%   1/1       2.3s
+l3_medium            3    18%   1/1       2.5s
+l4_rare_words        4     0%   1/1       2.5s
+l5_long              5     4%   1/1       2.7s
+l6_short_pauses      6     0%   1/1       2.4s
+l6_long_pauses       6     7%   1/1       2.4s
+l7_two_turns         7     0%   2/2       2.4s
+MEAN WER 6% | turn-count correct 100% | mean latency 2.5s
+
+=== vad10_to15: {'model': 'LARGE_V3_TURBO', 'vad_stop': 1.0, 'speech_timeout': 1.5}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.7s
+l1_short             1     0%   1/1       2.3s
+l2_simple            2     0%   1/1       2.3s
+l2_question          2    33%   1/1       2.3s
+l3_medium            3    18%   1/1       2.5s
+l4_rare_words        4     0%   1/1       2.5s
+l5_long              5     4%   1/1       2.7s
+l6_short_pauses      6     0%   1/1       2.4s
+l6_long_pauses       6     7%   1/1       2.4s
+l7_two_turns         7     0%   2/2       2.4s
+MEAN WER 6% | turn-count correct 100% | mean latency 2.5s
+
+=== vad10_none: {'model': 'LARGE_V3_TURBO', 'vad_stop': 1.0, 'speech_timeout': None}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.7s
+l1_short             1     0%   1/1       2.2s
+l2_simple            2     0%   1/1       2.3s
+l2_question          2    33%   1/1       2.3s
+l3_medium            3    18%   1/1       2.4s
+l4_rare_words        4     0%   1/1       2.5s
+l5_long              5     4%   1/1       2.7s
+l6_short_pauses      6     0%   3/1       2.3s  <-- turns
+l6_long_pauses       6     7%   3/1       2.3s  <-- turns
+l7_two_turns         7     0%   2/2       2.4s
+MEAN WER 6% | turn-count correct 80% | mean latency 2.5s
+
+=== vad10_none: {'model': 'LARGE_V3_TURBO', 'vad_stop': 1.0, 'speech_timeout': None}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.7s
+l1_short             1     0%   1/1       2.2s
+l2_simple            2     0%   1/1       2.3s
+l2_question          2    33%   1/1       2.3s
+l3_medium            3    18%   1/1       2.4s
+l4_rare_words        4     0%   1/1       2.5s
+l5_long              5     4%   1/1       2.7s
+l6_short_pauses      6     0%   3/1       2.3s  <-- turns
+l6_long_pauses       6     7%   3/1       2.3s  <-- turns
+l7_two_turns         7     0%   2/2       2.4s
+MEAN WER 6% | turn-count correct 80% | mean latency 2.5s
+
+=== vad10_none: {'model': 'LARGE_V3_TURBO', 'vad_stop': 1.0, 'speech_timeout': None}
+id                 lvl    WER   turns  latency
+l1_word              1     0%   1/1       3.7s
+l1_short             1     0%   1/1       2.2s
+l2_simple            2     0%   1/1       2.3s
+l2_question          2    33%   1/1       2.3s
+l3_medium            3    18%   1/1       2.4s
+l4_rare_words        4     0%   1/1       2.5s
+l5_long              5     4%   1/1       2.7s
+l6_short_pauses      6     0%   3/1       2.3s  <-- turns
+l6_long_pauses       6     7%   3/1       2.3s  <-- turns
+l7_two_turns         7     0%   2/2       2.4s
+MEAN WER 6% | turn-count correct 80% | mean latency 2.5s
+
+##### SUMMARY (3 runs each)
+config             WER  turns ok  latency  misses
+current             7%       80%     2.4s  l6_long_pauses,l6_short_pauses
+vad06_to15          7%       93%     2.3s  l6_short_pauses
+vad06_to25          7%      100%     3.0s  
+vad08_to15          7%      100%     2.2s  
+vad08_none          7%       80%     2.2s  l6_long_pauses,l6_short_pauses
+vad10_to15          6%      100%     2.5s  
+vad10_none          6%       80%     2.5s  l6_long_pauses,l6_short_pauses
