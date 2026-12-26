@@ -141,7 +141,9 @@ async def run_config(name: str, cfg: dict, snippets: list[dict]) -> list[dict]:
 
     stt = bot.make_stt(MLXModel[cfg["model"]], cfg.get("ttfs", bot.STT_TTFS_P99))
     user_agg, _ = LLMContextAggregatorPair(
-        LLMContext(), user_params=bot.make_user_params(cfg["vad_stop"], cfg["speech_timeout"])
+        LLMContext(), user_params=bot.make_user_params(
+            cfg["vad_stop"], cfg["speech_timeout"],
+            cfg.get("smart_turn_stop", bot.SMART_TURN_STOP_SECS))
     )
 
     @user_agg.event_handler("on_user_turn_stopped")
@@ -180,6 +182,8 @@ CONFIGS = {
     "turbo_vad02": dict(model="LARGE_V3_TURBO", vad_stop=0.2, speech_timeout=None),
     "turbo_vad06": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=None),
     "current": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=1.0),
+    "st3": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=1.0, smart_turn_stop=3.0),
+    "st5": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=1.0, smart_turn_stop=5.0),
     "vad06_to15": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=1.5),
     "vad06_to20": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=2.0),
     "large_current": dict(model="LARGE_V3", vad_stop=0.6, speech_timeout=1.0),
