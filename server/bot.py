@@ -24,6 +24,7 @@ import os
 
 from dotenv import load_dotenv
 from loguru import logger
+from pipecat.audio.turn.smart_turn.base_smart_turn import SmartTurnParams
 from pipecat.audio.turn.smart_turn.local_smart_turn_v3 import LocalSmartTurnAnalyzerV3
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
@@ -60,6 +61,9 @@ load_dotenv(override=True)
 VAD_STOP_SECS = 0.6
 SPEECH_TIMEOUT_SECS = 1.0
 STT_TTFS_P99 = 2.5  # Whisper MLX takes ~2s per segment; pipecat assumes 1.0s
+# Max silence before Smart Turn force-ends the turn (default 3). Learners pause to think; at 3s
+# we talked over a mid-sentence think-pause. 5 tolerates it; confident ML COMPLETEs still fire fast.
+SMART_TURN_STOP_SECS = 5.0
 
 
 def make_stt(
@@ -76,7 +80,8 @@ def make_user_params(
     vad_stop_secs: float = VAD_STOP_SECS, speech_timeout: float | None = SPEECH_TIMEOUT_SECS
 ) -> LLMUserAggregatorParams:
     """Silero VAD + Smart Turn (+ speech timeout). By default every stop strategy must agree."""
-    stop = [TurnAnalyzerUserTurnStopStrategy(turn_analyzer=LocalSmartTurnAnalyzerV3())]
+    stop = [TurnAnalyzerUserTurnStopStrategy(
+        turn_analyzer=LocalSmartTurnAnalyzerV3(params=SmartTurnParams(stop_secs=SMART_TURN_STOP_SECS)))]
     if speech_timeout:
         stop.append(SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=speech_timeout))
     return LLMUserAggregatorParams(
