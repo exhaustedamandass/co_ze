@@ -221,10 +221,11 @@ __marimo__/
 
 # Node.js (client/)
 
-# Generated / downloaded eval audio (regenerate: evals/fetch_fleurs.py, evals/build_dialog.py)
+# Generated / downloaded eval audio (regenerate: evals/fetch_fleurs.py, evals/build_dialog.py, evals/build_learner.py)
 server/evals/cs/real/
 server/evals/cs/dialog/
 server/evals/cs/audio/
+server/evals/cs/learner/
 
 # Tool artifacts
 .playwright-mcp/

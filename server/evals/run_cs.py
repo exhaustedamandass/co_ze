@@ -67,7 +67,7 @@ def load_snippets(levels: set[int] | None) -> list[dict]:
             np.save(cache, np.concatenate(chunks))
         it["audio"] = np.load(cache)
         it["text"] = " ".join(p for p in it["parts"] if isinstance(p, str))
-    for sub, lvl in (("real", 8), ("dialog", 9)):  # 8: clean WER (one utterance); 9: turn-taking
+    for sub, lvl in (("real", 8), ("dialog", 9), ("learner", 10)):  # 8: WER; 9: turn-taking; 10: learner-hesitation (don't talk over, expect 1 turn)
         for wav in sorted((HERE / sub).glob("*.wav")):
             txt, tf = wav.with_suffix(".txt"), wav.with_suffix(".turns")
             if txt.exists():
@@ -81,6 +81,10 @@ def load_snippets(levels: set[int] | None) -> list[dict]:
 
 def words(text: str) -> list[str]:
     return re.findall(r"\w+", text.lower())
+
+
+def chars(text: str) -> list[str]:  # for CER: char-level, whitespace/case stripped
+    return list(re.sub(r"\s+", "", text.lower()))
 
 
 def wer(ref: list[str], hyp: list[str]) -> float:
@@ -116,7 +120,7 @@ async def run_config(name: str, cfg: dict, snippets: list[dict]) -> list[dict]:
         t = ends[-1] + tail
     audio = np.concatenate(pcm).tobytes()
 
-    stops: list[tuple[float, str]] = []  # (seconds since start, transcript)
+    stops: list[tuple[float, str, str]] = []  # (seconds since start, strategy, transcript)
     clock = {}
 
     class Feeder(FrameProcessor):
@@ -142,7 +146,7 @@ async def run_config(name: str, cfg: dict, snippets: list[dict]) -> list[dict]:
 
     @user_agg.event_handler("on_user_turn_stopped")
     async def _stopped(aggregator, strategy, message):
-        stops.append((time.monotonic() - clock["t0"], message.content or ""))
+        stops.append((time.monotonic() - clock["t0"], type(strategy).__name__, message.content or ""))
 
     worker = PipelineWorker(
         Pipeline([Feeder(), stt, user_agg]), params=PipelineParams(audio_in_sample_rate=SR)
@@ -156,14 +160,16 @@ async def run_config(name: str, cfg: dict, snippets: list[dict]) -> list[dict]:
     for i, s in enumerate(snippets):
         lo, hi = starts[i], starts[i + 1] if i + 1 < len(snippets) else 1e9
         # empty turns (VAD fired, Whisper returned nothing) carry no text, so don't count them
-        mine = [(ts, tx) for ts, tx in stops if lo <= ts < hi and tx.strip()]
-        hyp = " ".join(tx for _, tx in mine)
+        mine = [(ts, st, tx) for ts, st, tx in stops if lo <= ts < hi and tx.strip()]
+        hyp = " ".join(tx for _, _, tx in mine)
         results.append(
             {
                 "id": s["id"], "level": s["level"], "expected_turns": s["turns"],
                 "turns": len(mine), "hyp": hyp, "ref": s["text"],
                 "wer": wer(words(s["text"]), words(hyp)),
+                "cer": wer(chars(s["text"]), chars(hyp)),  # less-harsh: partial credit for near-miss words
                 "latency": (mine[-1][0] - ends[i]) if mine else None,
+                "strategies": [st for _, st, _ in mine],
             }
         )  # fmt: skip
     return results
@@ -186,24 +192,27 @@ CONFIGS = {
     "p25_to15": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=1.5, ttfs=2.5),
     "p35_st_only": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=None, ttfs=3.5),
     "vad06_to25": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=2.5),
+    "vad06_to30": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=3.0),
 }
 
 
 def report(name: str, res: list[dict], verbose: bool):
     res = [r for r in res if r["level"] != 0]
     print(f"\n=== {name}: {CONFIGS[name]}")
-    print(f"{'id':<18}{'lvl':>4}{'WER':>7}{'turns':>8}{'latency':>9}")
+    print(f"{'id':<18}{'lvl':>4}{'WER':>7}{'CER':>6}{'turns':>8}{'latency':>9}")
     for r in res:
         lat = f"{r['latency']:.1f}s" if r["latency"] is not None else "-"
         ok = "" if r["turns"] == r["expected_turns"] else "  <-- turns"
         print(
-            f"{r['id']:<18}{r['level']:>4}{r['wer']:>7.0%}{r['turns']:>4}/{r['expected_turns']:<3}{lat:>9}{ok}"
+            f"{r['id']:<18}{r['level']:>4}{r['wer']:>7.0%}{r['cer']:>6.0%}{r['turns']:>4}/{r['expected_turns']:<3}{lat:>9}{ok}"
         )
         if verbose:
             print(f"    ref: {r['ref']}\n    hyp: {r['hyp']}")
+            print(f"    closed by: {r.get('strategies')}")
     lat = [r["latency"] for r in res if r["latency"] is not None]
     print(
         f"MEAN WER {np.mean([r['wer'] for r in res]):.0%} | "
+        f"CER {np.mean([r['cer'] for r in res]):.0%} | "
         f"turn-count correct {np.mean([r['turns'] == r['expected_turns'] for r in res]):.0%} | "
         f"mean latency {np.mean(lat):.1f}s"
     )  # fmt: skip
@@ -220,7 +229,10 @@ async def main():
     if args.list:
         print("\n".join(f"{k}: {v}" for k, v in CONFIGS.items()))
         return
+    import os
     logger.remove()  # keep output to the report; set LOGURU_LEVEL via code if debugging
+    if os.environ.get("CO_ZE_DEBUG"):
+        logger.add(sys.stderr, level="DEBUG")
     levels = {int(x) for x in args.levels.split(",")} if args.levels else None
     snippets = load_snippets(levels)
     summary = []
@@ -234,14 +246,14 @@ async def main():
         lat = [r["latency"] for r in flat if r["latency"] is not None]
         bad = sorted({r["id"] for r in flat if r["turns"] != r["expected_turns"]})
         summary.append((
-            name, np.mean([r["wer"] for r in flat]),
+            name, np.mean([r["wer"] for r in flat]), np.mean([r["cer"] for r in flat]),
             np.mean([r["turns"] == r["expected_turns"] for r in flat]),
             np.mean(lat), bad,
         ))  # fmt: skip
     print(f"\n##### SUMMARY ({args.repeat} runs each)")
-    print(f"{'config':<16}{'WER':>6}{'turns ok':>10}{'latency':>9}  misses")
-    for n, w, t, l, bad in summary:
-        print(f"{n:<16}{w:>6.0%}{t:>10.0%}{l:>8.1f}s  {','.join(bad)}")
+    print(f"{'config':<16}{'WER':>6}{'CER':>6}{'turns ok':>10}{'latency':>9}  misses")
+    for n, w, c, t, l, bad in summary:
+        print(f"{n:<16}{w:>6.0%}{c:>6.0%}{t:>10.0%}{l:>8.1f}s  {','.join(bad)}")
 
 
 if __name__ == "__main__":
