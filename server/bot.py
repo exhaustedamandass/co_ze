@@ -42,6 +42,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.ollama.llm import OLLamaLLMService
+from pipecat.services.openai.stt import OpenAISTTService
 from pipecat.services.piper.tts import PiperTTSService
 from pipecat.services.whisper.stt import MLXModel, WhisperSTTServiceMLX
 from pipecat.transcriptions.language import Language
@@ -77,6 +78,21 @@ def make_stt(
     )
 
 
+# STT for the live bot: large-v3 runs on the M5 (m5_stt_server.py) over the SSH tunnel, not on this
+# M1. large-v3 hears accented Czech better than local turbo (CER 17% vs 26% on learner clips) and it
+# was too heavy to run here in real time; the M5 runs it ~4x faster and keeps this Mac responsive.
+# Stock pipecat OpenAISTTService (OpenAI Audio API) does the segment buffering; the server owns the
+# cs+fallback decode params. Local make_stt() above is kept for the eval harness and offline fallback.
+def make_remote_stt(base_url: str | None = None, ttfs_p99: float | None = STT_TTFS_P99) -> OpenAISTTService:
+    """Whisper large-v3 on the M5, via the tunnel. Needs m5_stt_server.py + the ssh -L forward up."""
+    return OpenAISTTService(
+        api_key="local",  # ignored by the local server; the OpenAI SDK just needs it non-empty
+        base_url=base_url or os.getenv("STT_BASE_URL", "http://localhost:8123/v1"),
+        ttfs_p99_latency=ttfs_p99,
+        settings=OpenAISTTService.Settings(model="whisper-1", language=Language.CS),
+    )
+
+
 def make_user_params(
     vad_stop_secs: float = VAD_STOP_SECS, speech_timeout: float | None = SPEECH_TIMEOUT_SECS,
     smart_turn_stop_secs: float = SMART_TURN_STOP_SECS,
@@ -101,8 +117,9 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     """
     logger.info("Starting bot")
 
-    # Speech-to-Text service (local, MLX Whisper on Apple Silicon)
-    stt = make_stt()
+    # Speech-to-Text: large-v3 on the M5 over the tunnel (see make_remote_stt). Falls back to
+    # local MLX turbo if STT_LOCAL is set, for running without the M5/tunnel.
+    stt = make_stt() if os.getenv("STT_LOCAL") else make_remote_stt()
 
     # Text-to-Speech service (local Piper; Kokoro has no Czech voice). Voice downloads on first use.
     tts = PiperTTSService(

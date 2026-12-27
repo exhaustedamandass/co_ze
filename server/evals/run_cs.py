@@ -139,7 +139,8 @@ async def run_config(name: str, cfg: dict, snippets: list[dict]) -> list[dict]:
                 await asyncio.sleep(max(0, clock["t0"] + (i / step + 1) * 0.02 - time.monotonic()))
             await worker.queue_frames([EndFrame()])
 
-    stt = bot.make_stt(MLXModel[cfg["model"]], cfg.get("ttfs", bot.STT_TTFS_P99))
+    stt = (bot.make_remote_stt(ttfs_p99=cfg.get("ttfs", bot.STT_TTFS_P99)) if cfg.get("remote")
+           else bot.make_stt(MLXModel[cfg["model"]], cfg.get("ttfs", bot.STT_TTFS_P99)))
     user_agg, _ = LLMContextAggregatorPair(
         LLMContext(), user_params=bot.make_user_params(
             cfg["vad_stop"], cfg["speech_timeout"],
@@ -187,6 +188,7 @@ CONFIGS = {
     "vad06_to15": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=1.5),
     "vad06_to20": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=2.0),
     "large_current": dict(model="LARGE_V3", vad_stop=0.6, speech_timeout=1.0),
+    "remote_large": dict(model="LARGE_V3_TURBO", vad_stop=0.6, speech_timeout=1.0, remote=True),  # large-v3 on the M5 via tunnel; needs server + ssh -L up
     "vad08_to15": dict(model="LARGE_V3_TURBO", vad_stop=0.8, speech_timeout=1.5),
     "vad08_none": dict(model="LARGE_V3_TURBO", vad_stop=0.8, speech_timeout=None),
     "vad10_to15": dict(model="LARGE_V3_TURBO", vad_stop=1.0, speech_timeout=1.5),
