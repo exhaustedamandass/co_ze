@@ -226,6 +226,9 @@ server/evals/cs/real/
 server/evals/cs/dialog/
 server/evals/cs/audio/
 server/evals/cs/learner/
+# Self-recorded pharmacy clips (not regenerable; keep the user's voice out of the public repo)
+server/evals/cs/pharmacy/*.wav
+server/evals/cs/pharmacy/*.txt
 
 # Tool artifacts
 .playwright-mcp/

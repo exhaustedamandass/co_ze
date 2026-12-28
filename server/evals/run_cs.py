@@ -67,7 +67,7 @@ def load_snippets(levels: set[int] | None) -> list[dict]:
             np.save(cache, np.concatenate(chunks))
         it["audio"] = np.load(cache)
         it["text"] = " ".join(p for p in it["parts"] if isinstance(p, str))
-    for sub, lvl in (("real", 8), ("dialog", 9), ("learner", 10)):  # 8: WER; 9: turn-taking; 10: learner-hesitation (don't talk over, expect 1 turn)
+    for sub, lvl in (("real", 8), ("dialog", 9), ("learner", 10), ("pharmacy", 11)):  # 8: WER; 9: turn-taking; 10: learner-hesitation; 11: self-recorded pharmacy scenario (#5 mispronunciation)
         for wav in sorted((HERE / sub).glob("*.wav")):
             txt, tf = wav.with_suffix(".txt"), wav.with_suffix(".turns")
             if txt.exists():
