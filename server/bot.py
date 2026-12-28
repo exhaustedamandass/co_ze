@@ -62,10 +62,11 @@ load_dotenv(override=True)
 VAD_STOP_SECS = 0.6
 SPEECH_TIMEOUT_SECS = 1.0
 STT_TTFS_P99 = 2.5  # Whisper MLX takes ~2s per segment; pipecat assumes 1.0s
-# Max silence before Smart Turn force-ends the turn; pipecat default 3. Kept configurable so evals
-# can A/B it (configs st3/st5). Tried 5 to tolerate learner think-pauses, but on the canonical
-# harness it moved only 1 of 8 clips, within run-to-run noise, so left at the default.
-SMART_TURN_STOP_SECS = 3.0
+# Max silence before Smart Turn force-ends the turn; pipecat default 3. A 3-run sweep (configs
+# st3/st5) showed 5s stably holds the floor through one learner think-pause clip that 3s cut off
+# (learner3), for ~0.5s more mean latency; worth the trade by our #1 > #4 ranking. Env-tunable to
+# A/B 3 vs 5 live. learner2's longer pauses still split even at 5s, so this is a lever, not a cure.
+SMART_TURN_STOP_SECS = float(os.getenv("SMART_TURN_STOP_SECS", "5.0"))
 
 
 def make_stt(
@@ -122,9 +123,11 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     stt = make_stt() if os.getenv("STT_LOCAL") else make_remote_stt()
 
     # Text-to-Speech service (local Piper; Kokoro has no Czech voice). Voice downloads on first use.
+    # length_scale < 1 speaks faster (jirka-medium is sluggish at the default 1.0); tune by ear.
     tts = PiperTTSService(
         settings=PiperTTSService.Settings(
-            voice=os.getenv("PIPER_VOICE") or "cs_CZ-jirka-medium", language=Language.CS
+            voice=os.getenv("PIPER_VOICE") or "cs_CZ-jirka-medium", language=Language.CS,
+            length_scale=float(os.getenv("PIPER_LENGTH_SCALE", "0.9")),
         ),
     )
 
