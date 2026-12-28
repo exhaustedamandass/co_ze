@@ -28,7 +28,8 @@ from pipecat.audio.turn.smart_turn.base_smart_turn import SmartTurnParams
 from pipecat.audio.turn.smart_turn.local_smart_turn_v3 import LocalSmartTurnAnalyzerV3
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
-from pipecat.frames.frames import LLMRunFrame
+from pipecat.frames.frames import LLMRunFrame, MetricsFrame
+from pipecat.metrics.metrics import TurnMetricsData
 from pipecat.observers.loggers.metrics_log_observer import MetricsLogObserver
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
@@ -94,6 +95,38 @@ def make_remote_stt(base_url: str | None = None, ttfs_p99: float | None = STT_TT
     )
 
 
+def _log_turn_end_decisions(stop: list) -> None:
+    """Log, per completed user turn, which stop strategy agreed and Smart Turn's probability.
+
+    Priority #1 is "don't talk over a thinking learner"; this is the evidence of why a turn ended.
+    Every strategy in a default (ALL-agree) stop list fires `on_user_turn_stopped` when it concludes,
+    so a turn that ended too early shows the strategy that agreed and, for Smart Turn, the end-of-turn
+    probability it gave (captured from the MetricsFrame it pushes). Observation only: BaseObject
+    appends event handlers, so these add no gate and change no turn-taking behavior.
+    """
+    latest = {"prob": None, "complete": None}  # most recent Smart Turn prediction
+
+    for strategy in stop:
+        if isinstance(strategy, TurnAnalyzerUserTurnStopStrategy):
+            @strategy.event_handler("on_push_frame")
+            async def _capture(strat, frame, direction, _latest=latest):
+                if isinstance(frame, MetricsFrame):
+                    for d in frame.data:
+                        if isinstance(d, TurnMetricsData):
+                            _latest["prob"], _latest["complete"] = d.probability, d.is_complete
+
+            @strategy.event_handler("on_user_turn_stopped")
+            async def _smart_turn_done(strat, params, _latest=latest):
+                logger.info(
+                    f"🔚 turn-end: SmartTurn agreed "
+                    f"(prob_complete={_latest['prob']}, is_complete={_latest['complete']})"
+                )
+        else:
+            @strategy.event_handler("on_user_turn_stopped")
+            async def _other_done(strat, params, _name=type(strategy).__name__):
+                logger.info(f"🔚 turn-end: {_name} agreed")
+
+
 def make_user_params(
     vad_stop_secs: float = VAD_STOP_SECS, speech_timeout: float | None = SPEECH_TIMEOUT_SECS,
     smart_turn_stop_secs: float = SMART_TURN_STOP_SECS,
@@ -103,6 +136,7 @@ def make_user_params(
         turn_analyzer=LocalSmartTurnAnalyzerV3(params=SmartTurnParams(stop_secs=smart_turn_stop_secs)))]
     if speech_timeout:
         stop.append(SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=speech_timeout))
+    _log_turn_end_decisions(stop)
     return LLMUserAggregatorParams(
         user_turn_strategies=UserTurnStrategies(stop=stop),
         vad_analyzer=SileroVADAnalyzer(params=VADParams(stop_secs=vad_stop_secs)),
