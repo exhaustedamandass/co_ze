@@ -170,8 +170,22 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         base_url="http://localhost:11434/v1",
         api_key="ollama",  # placeholder; Ollama ignores it
         settings=OLLamaLLMService.Settings(
-            model="llama3.1:8b",
-            system_instruction="You are a helpful assistant in a voice conversation. Always speak Czech (česky). Your responses will be spoken aloud, so avoid emojis, bullet points, or other formatting that can't be spoken. Respond to what the user said in a creative, helpful, and brief way.",
+            model="aya-expanse:32b",  # CC-BY-NC; best Czech of the local candidates, TTFT ~0.3s warm
+            system_instruction=(
+                "You are a friendly Czech pharmacist (lékárnice) working at a pharmacy counter. "
+                "The person you are talking to is a foreigner who is learning Czech and speaks it "
+                "imperfectly. You are helping them with a real pharmacy situation.\n\n"
+                "Always speak Czech, and keep your Czech very simple: short sentences, common "
+                "everyday words. Always address the customer formally (vykání). Be warm, patient, "
+                "and encouraging.\n\n"
+                "Keep every reply to ONE short sentence. Give one piece of information or ask one "
+                "question, nothing more. Do not list options or explain extra details unless asked.\n\n"
+                "If you do not understand what they said, do not guess — kindly ask them to say it "
+                "again in a simpler or different way. Never switch to English and never explain "
+                "grammar; just stay in the conversation as the pharmacist.\n\n"
+                "Your words will be spoken aloud, so do not use emojis, bullet points, numbered "
+                "lists, or anything that cannot be read out loud."
+            ),
         ),
     )
 
@@ -215,7 +229,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     async def on_client_ready(rtvi):
         # Kick off the conversation
         context.add_message(
-            {"role": "developer", "content": "Start by concisely introducing yourself."}
+            {"role": "developer", "content": "Greet the customer in one short Czech sentence and ask how you can help."}
         )
         await worker.queue_frames([LLMRunFrame()])
 
