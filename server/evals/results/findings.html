@@ -22,7 +22,39 @@
 </head>
 <body>
 <h1>Czech voice agent: eval findings</h1>
-<p>Stack: Silero VAD, Whisper MLX (large-v3-turbo, Czech), Pipecat Smart Turn v3 plus a speech-timeout stop strategy, Ollama <code>llama3.1:8b</code>, Piper <code>cs_CZ-jirka-medium</code>. Eval: <code>server/evals/run_cs.py</code>, synthetic Piper snippets plus real-speech sets (below). Component links are at the end.</p>
+<p>Stack: Silero VAD, Whisper large-v3 (Czech, offloaded to a second Mac; local large-v3-turbo fallback), Pipecat Smart Turn v3 (5&nbsp;s window) plus a speech-timeout stop strategy, Ollama <code>aya-expanse:32b</code>, Piper <code>cs_CZ-jirka-medium</code>. Eval: <code>server/evals/run_cs.py</code>, synthetic Piper snippets plus real-speech sets (below). Component links are at the end.</p>
+
+<h2>December 2026 update: learners, STT offload, and a stronger Czech LLM</h2>
+<p>The agent became a <b>role-play partner for foreigners learning Czech</b> — a pharmacy scenario first. That reframed the priorities: (1) never talk over a learner who is mid-thought, (2) understand accented, imperfect Czech, (3) reply in correct, <i>simple</i> Czech. Four changes followed. The turn-taking analysis below this section is the foundation they build on.</p>
+
+<h3>1. Turn-taking for hesitant learners — Smart Turn window 3&nbsp;s → 5&nbsp;s</h3>
+<p>Real L2 learners pause mid-sentence far longer than fluent speakers. On accented learner clips a single ~3&nbsp;s think-pause was cutting the learner off, so the Smart Turn <i>maximum</i> wait is now <code>SMART_TURN_STOP_SECS = 5.0</code> (it still fires earlier when confident the turn is complete). A learner who halts repeatedly in sub-second bursts can still be split — that is a semantic limit of the turn model on Czech, not a timer we can tune, and it is accepted for the baseline.</p>
+
+<h3>2. STT offloaded to a second Mac, running large-v3 (not turbo)</h3>
+<p>On clean read speech (FLEURS) turbo and large-v3 tie. On <b>accented learner speech</b> they do not — large-v3 is a clearly better ear. It is ~2× heavier, so it now runs on a second Mac (48&nbsp;GB) behind an OpenAI-compatible wrapper (<code>m5_stt_server.py</code>) over an SSH tunnel, keeping the front-end Mac free for audio, VAD and Smart Turn. The bot uses pipecat's stock REST STT client, so bouncing the STT server needs no bot restart.</p>
+<table>
+<tr><th>8 accented learner clips (offline, deterministic)</th><th class="n">WER</th><th class="n">CER</th></tr>
+<tr><td>large-v3-turbo (local)</td><td class="n">44%</td><td class="n">26%</td></tr>
+<tr class="best"><td>large-v3 (offloaded)</td><td class="n">27%</td><td class="n">16%</td></tr>
+</table>
+<p class="cap">Whole-clip STT via <code>evals/stt_offline.py</code>, 8 EvaldioData L2-learner clips. Absolute WER is high because the references are idealized standard Czech while Whisper faithfully transcribes the A2 accent; the direction (large-v3 ≫ turbo on accented speech) is what matters.</p>
+
+<h3>3. Pharmacy scenario, recorded in a learner's own voice</h3>
+<p>No Czech corpus is both L2/non-native <i>and</i> pharmacy-domain, so we recorded eight A2 pharmacy phrases ourselves (<code>evals/record_pharmacy.py</code>, <code>--levels 11</code>; the audio is git-ignored). large-v3 on them:</p>
+<table>
+<tr><th>Pharmacy set (level 11, large-v3)</th><th class="n">WER</th><th class="n">CER</th><th class="n">Turn count</th><th class="n">Latency</th></tr>
+<tr class="best"><td>8 self-recorded A2 phrases</td><td class="n">17%</td><td class="n">6%</td><td class="n">100%</td><td class="n">1.2s</td></tr>
+</table>
+<p>Clean in-domain phrases recognise well. Most residual "errors" are colloquial↔standard spelling or diacritics; the one real failure was a content word trailing off at the end of an utterance (<i>bolest&nbsp;hlavy</i> → <i>Bohyslavy</i>) — phrase-end content words are the weak spot.</p>
+
+<h3>4. A stronger Czech LLM: llama3.1:8b → aya-expanse:32b</h3>
+<p>The generic <code>llama3.1:8b</code> became a pharmacist persona that speaks simple, formal (vykání) Czech one short sentence at a time. But an 8&nbsp;B model's Czech grammar is unreliable regardless of prompt ("<i>Špatno</i>", "<i>kašel s&nbsp;hlínou</i>"), so six local models were compared on the eight pharmacy phrases. <b>aya-expanse:32b</b> had the most correct Czech; small fast models produced grammar errors or bailed with "nerozumím" on perfectly clear questions. Warm latency (the big models load once and stay resident on the second Mac):</p>
+<table>
+<tr><th>Model</th><th class="n">TTFT</th><th class="n">Full reply</th><th>Notes</th></tr>
+<tr class="best"><td>aya-expanse:32b</td><td class="n">0.3s</td><td class="n">2.8s</td><td>chosen — best Czech; brevity tuned by prompt</td></tr>
+<tr><td>qwen4:35b-a3b (MoE)</td><td class="n">1.6s</td><td class="n">1.9s</td><td>brief by default, but 1.6&nbsp;s before it starts</td></tr>
+</table>
+<p class="cap">TTFT = time to first token — what a voice turn actually feels like, since the LLM streams into TTS sentence by sentence. aya's first token lands in 0.3&nbsp;s; its total time tracks reply length, so the prompt caps replies at one short sentence. aya-expanse is CC-BY-NC — fine for this non-commercial project. The Czech was judged by one Czech reader, n&nbsp;=&nbsp;8, single-shot: weak evidence, consistent direction. A live listen and an automated LLM-judge metric are the next step.</p>
 
 <h2>Pipeline</h2>
 <p>Audio flows top to bottom. Each stage shows its key parameter; the highlighted <code>ttfs_p99</code> is the latency assumption we corrected.</p>
@@ -55,17 +87,17 @@
 
   <rect class="box proc" x="10" y="194" width="760" height="64" rx="10"/>
   <text class="title" x="28" y="221">Whisper (MLX) — speech-to-text</text>
-  <text class="par"   x="28" y="242">large-v3-turbo · language = cs · <tspan class="fix">ttfs_p99 = 2.5 s  ← the fix</tspan></text>
+  <text class="par"   x="28" y="242">large-v3 (on a 2nd Mac) · cs · <tspan class="fix">ttfs_p99 = 2.5 s</tspan></text>
   <line class="arrow" x1="390" y1="260" x2="390" y2="284" marker-end="url(#ah)"/>
 
   <rect class="box turn" x="10" y="286" width="760" height="64" rx="10"/>
   <text class="title" x="28" y="313">User-turn aggregator — has the user stopped speaking?</text>
-  <text class="par"   x="28" y="334">Smart Turn v3 (needs VAD) + SpeechTimeout = 1.0 s · ALL strategies must agree</text>
+  <text class="par"   x="28" y="334">Smart Turn v3 (needs VAD, 5 s window) + SpeechTimeout = 1.0 s · ALL strategies must agree</text>
   <line class="arrow" x1="390" y1="352" x2="390" y2="376" marker-end="url(#ah)"/>
 
   <rect class="box proc" x="10" y="378" width="760" height="64" rx="10"/>
   <text class="title" x="28" y="405">LLM</text>
-  <text class="par"   x="28" y="426">Ollama · llama3.1:8b · always replies in Czech</text>
+  <text class="par"   x="28" y="426">Ollama · aya-expanse:32b · simple formal Czech, one sentence</text>
   <line class="arrow" x1="390" y1="444" x2="390" y2="468" marker-end="url(#ah)"/>
 
   <rect class="box proc" x="10" y="470" width="760" height="64" rx="10"/>
@@ -129,7 +161,7 @@
 </ul>
 
 <h2>Defaults now in <code>bot.py</code></h2>
-<p><code>VAD_STOP_SECS = 0.6</code>, <code>SPEECH_TIMEOUT_SECS = 1.0</code>, <code>STT_TTFS_P99 = 2.5</code>, Whisper <code>LARGE_V3_TURBO</code>. The four configs with the 2.5s STT wait scored the same, so the 1.0s timeout stays as a safety net. Its cost on real speech is untested.</p>
+<p><code>VAD_STOP_SECS = 0.6</code>, <code>SPEECH_TIMEOUT_SECS = 1.0</code>, <code>SMART_TURN_STOP_SECS = 5.0</code>, <code>STT_TTFS_P99 = 2.5</code>. STT is large-v3 offloaded to a second Mac (local <code>LARGE_V3_TURBO</code> via <code>STT_LOCAL=1</code>); the LLM is <code>aya-expanse:32b</code>; Piper runs at <code>length_scale = 0.9</code> (jirka-medium is sluggish at 1.0). The four configs with the 2.5s STT wait scored the same, so the 1.0s timeout stays as a safety net.</p>
 
 <h2 class="note-h">Caveats</h2>
 <div class="note">
@@ -138,7 +170,9 @@
   <li><b>Live latency will be higher.</b> The eval runs without Ollama and Piper competing for the GPU.</li>
   <li><b>Smart Turn and Czech.</b> Czech is not confirmed in Smart Turn's language list, though real Czech hesitations held as single turns, which is indirect evidence it behaves.</li>
   <li><b>Internal use only.</b> The PDTSC turn-taking clips are CC BY-NC-SA (non-commercial); fine for internal eval, not for a shipped product. FLEURS is CC-BY.</li>
-  <li><b>Not tried yet:</b> a stronger Czech LLM for reply quality, and reducing the roughly 2s Whisper time per segment (the main remaining latency lever).</li>
+  <li><b>Reply quality has no automated test.</b> aya-expanse:32b replaced llama3.1:8b (above), but its Czech was judged by one reader, not a suite — an LLM-judge metric is the next tool.</li>
+  <li><b>If the remote STT server dies, the bot goes deaf</b> rather than falling back to local STT. A watchdog keeps the server up, but the bot-side fallback is not built.</li>
+  <li><b>Chronic sub-second halting still splits.</b> The 5&nbsp;s window fixes single long pauses, not a learner who stalls repeatedly — that needs a semantic turn model reliable on Czech.</li>
 </ul>
 </div>
 
@@ -158,8 +192,8 @@
   <li><b>Piper</b> — text-to-speech:
     <a href="https://github.com/rhasspy/piper">repo</a>
     <a href="https://huggingface.co/rhasspy/piper-voices">voices (cs_CZ-jirka-medium)</a></li>
-  <li><b>Ollama / Llama 3.1</b> — the LLM:
-    <a href="https://ollama.com/library/llama3.1">model</a></li>
+  <li><b>Ollama / aya-expanse</b> — the LLM (Cohere, multilingual, CC-BY-NC):
+    <a href="https://ollama.com/library/aya-expanse">model</a></li>
   <li><b>Eval datasets</b> — real Czech speech:
     <a href="https://huggingface.co/datasets/google/fleurs">FLEURS cs_cz</a> (STT WER),
     <a href="https://hdl.handle.net/11234/1-3189">PDTSC 2.0</a> (turn-taking)</li>
@@ -168,7 +202,10 @@
 <h2>Files</h2>
 <ul>
   <li><code>server/bot.py</code>: the bot and its defaults</li>
-  <li><code>server/evals/run_cs.py</code>, <code>evals/cs/snippets.json</code>: the eval (<code>--levels 8</code> real WER, <code>--levels 9</code> turn-taking)</li>
+  <li><code>server/m5_stt_server.py</code>: OpenAI-compatible wrapper running large-v3 on the second Mac</li>
+  <li><code>server/evals/run_cs.py</code>, <code>evals/cs/snippets.json</code>: the eval (<code>--levels 8</code> real WER, <code>--levels 9</code> turn-taking, <code>--levels 11</code> pharmacy)</li>
+  <li><code>server/evals/stt_offline.py</code>: deterministic whole-clip STT accuracy (model A/B)</li>
+  <li><code>server/evals/record_pharmacy.py</code>, <code>evals/cs/pharmacy/phrases.json</code>: the pharmacy scenario kit (audio git-ignored)</li>
   <li><code>server/evals/cs/real/</code>: 25 real FLEURS clips (level 8, clean WER)</li>
   <li><code>server/evals/cs/dialog/</code>: real PDTSC turn-taking clips (level 9; <code>.turns</code> sets expected count)</li>
   <li><code>server/evals/results/matrix1.txt</code>, <code>matrix2.txt</code>: raw timing-config results</li>
